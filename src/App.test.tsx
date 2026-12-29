@@ -20,7 +20,7 @@ async function answer(messages: Message[]) {
   if (call) {
     return { message: { role: 'assistant', content: '', toolCalls: [call] }, finishReason: 'toolCalls', model: 'test' };
   }
-  const move = /lastMove[^\d]*([\d.]+ [\w-]+)/.exec(JSON.stringify(results[0].content))?.[1];
+  const move = /lastMove\W+([\w-]+)/.exec(JSON.stringify(results[0].content))?.[1];
   return { message: { role: 'assistant', content: `You asked about ${move}` }, finishReason: 'stop', model: 'test' };
 }
 
@@ -54,19 +54,19 @@ afterEach(cleanup);
 it('explains the move on the board with an arrow, and clears the arrow on the next move', async () => {
   const arrows = () => document.querySelectorAll('.arrows line').length;
   fireEvent.click(button('Explain 3. Bc4'));
-  await screen.findByText('You asked about 3. Bc4');
+  await screen.findByText('You asked about Bc4');
   expect(arrows()).toBe(1);
   fireEvent.click(button('Next'));
   expect(arrows()).toBe(0);
   fireEvent.click(button('Explain 3... Bc5'));
-  await screen.findByText('You asked about 3... Bc5');
+  await screen.findByText('You asked about Bc5');
 });
 
 it('plays a move of the visitor and goes back to the opening', async () => {
   fireEvent.click(square('d8'));
   fireEvent.click(square('h4'));
   fireEvent.click(button('Explain 3... Qh4'));
-  await screen.findByText('You asked about 3... Qh4');
+  await screen.findByText('You asked about Qh4');
   expect(window.location.search).toBe('?ply=6&moves=e4+e5+Nf3+Nc6+Bc4+Qh4');
   fireEvent.click(button('Start over'));
   expect(button('Explain 3. Bc4')).toBeTruthy();

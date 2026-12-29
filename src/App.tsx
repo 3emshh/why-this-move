@@ -10,8 +10,10 @@ import type { Arrow } from './tools.ts';
 const SYSTEM = `You explain chess openings to club players and beginners.
 Call current_position before every answer, because the board may have changed since the last question.
 Call check_move before you suggest a move, and never suggest an illegal one.
-Call draw_arrows to show the moves and threats you talk about.
-Answer in two to four short sentences, in the visitor's language. You have no engine, so give no evaluation in numbers.`;
+Call draw_arrows for the one or two moves that matter most in your answer.
+A capture with an empty takenBackBy wins the piece for nothing. Say so, and never call it a trade.
+Write moves without their number: Bc4, not 3. Bc4.
+Answer in two or three short sentences, in the visitor's language. You have no engine, so give no evaluation in numbers.`;
 
 const APPROVAL = { rules: [{ tool: 'draw_arrows', effect: 'allow' as const }] };
 const SUGGESTIONS = ['What is the plan for White here?', 'What is the plan for Black here?'];
@@ -45,7 +47,8 @@ export function App() {
     }
   };
   const explain = () => {
-    const question = inOpening(game) ? `Why ${move}?` : `Is ${move} a good move?`;
+    const san = moves[ply - 1];
+    const question = inOpening(game) ? `Why ${san}?` : `Is ${san} a good move?`;
     chat.current?.ask(move ? question : 'What are good first moves for White?');
     // On a phone the chat sits under the board.
     chatBox.current?.scrollIntoView({ block: 'nearest' });

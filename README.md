@@ -6,9 +6,9 @@ You can also play your own move and ask about that one. The AI sees the board an
 
 There is no server. The chat gets three tools that run in the page, in [`src/tools.ts`](src/tools.ts):
 
-- `current_position`: the moves, the FEN and the legal moves
+- `current_position`: the moves, the FEN, the legal moves, and which captures can be taken back
 - `check_move`: is this move legal, according to [chess.js](https://github.com/jhlywa/chess.js)
-- `draw_arrows`: up to four arrows, gone when the position changes
+- `draw_arrows`: one or two arrows, gone when the position changes
 
 ## Run it
 
