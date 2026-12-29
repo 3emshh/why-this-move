@@ -1,79 +1,97 @@
-// The board with its moves on one side, and a chat about the position on the other.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { AiChatInline } from '@tensorpass/aiconnect-react';
 import type { AiModuleHandle } from '@tensorpass/aiconnect-react';
 import { Board } from './Board.tsx';
-import { chessTools } from './chessTools.ts';
-import { moveLabel, OPENING, positionAfter } from './opening.ts';
-import { usePly } from './usePly.ts';
+import { currentPosition, inOpening, ITALIAN, moveLabel, play, useGame } from './game.ts';
+import { chessTools } from './tools.ts';
+import type { Arrow } from './tools.ts';
 
 const SYSTEM = `You explain chess openings to club players and beginners.
-Call current_position before every answer, because the visitor may have moved on since the last question.
-Before you suggest a move that is not in the opening, call check_move, and never suggest an illegal one.
+Call current_position before every answer, because the board may have changed since the last question.
+Call check_move before you suggest a move, and never suggest an illegal one.
+Call draw_arrows to show the moves and threats you talk about.
 Answer in two to four short sentences, in the visitor's language. You have no engine, so give no evaluation in numbers.`;
 
+const APPROVAL = { rules: [{ tool: 'draw_arrows', effect: 'allow' as const }] };
 const SUGGESTIONS = ['What is the plan for White here?', 'What is the plan for Black here?'];
-const LAST = OPENING.moves.length;
 
 export function App() {
-  const [ply, setPly] = usePly();
-  const chatRef = useRef<AiModuleHandle>(null);
+  const [game, setGame] = useGame();
+  const [drawn, setDrawn] = useState<{ arrows: Arrow[]; fen: string }>();
+  const chat = useRef<AiModuleHandle>(null);
   const chatBox = useRef<HTMLDivElement>(null);
-  // The tools outlive a render, so they read the move from a ref.
-  const plyRef = useRef(ply);
+  const latest = useRef(game);
   useEffect(() => {
-    plyRef.current = ply;
-  }, [ply]);
-  const tools = useMemo(() => chessTools(() => plyRef.current), []);
-  const chess = useMemo(() => positionAfter(ply), [ply]);
-  const move = ply > 0 ? moveLabel(ply - 1) : null;
-  const label = move ? `Position after ${move}` : 'Starting position';
+    latest.current = game;
+  }, [game]);
+  const tools = useMemo(() => chessTools(
+    () => latest.current,
+    (arrows) => setDrawn({ arrows, fen: currentPosition(latest.current).fen() }),
+  ), []);
 
+  const { moves, ply } = game;
+  const chess = useMemo(() => currentPosition(game), [game]);
+  const move = ply ? moveLabel(moves, ply - 1) : null;
+  const label = move ? `Position after ${move}` : 'Starting position';
+  const ownLine = !inOpening({ moves, ply: moves.length });
+
+  const goTo = (next: number) => setGame({ moves, ply: Math.min(moves.length, Math.max(0, next)) });
   const step = (event: KeyboardEvent) => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (by) {
       event.preventDefault();
-      setPly(ply + by);
+      goTo(ply + by);
     }
   };
   const explain = () => {
-    chatRef.current?.ask(move ? `Why ${move}?` : 'What are good first moves for White?');
+    const question = inOpening(game) ? `Why ${move}?` : `Is ${move} a good move?`;
+    chat.current?.ask(move ? question : 'What are good first moves for White?');
     // On a phone the chat sits under the board.
     chatBox.current?.scrollIntoView({ block: 'nearest' });
   };
 
   return (
     <main>
-      <section className="game" aria-labelledby="opening" onKeyDown={step}>
-        <h1 id="opening">{OPENING.name}</h1>
-        <Board chess={chess} label={label} />
-        {/* aria-disabled keeps the focus on the button at the first and the last move. */}
-        <div className="controls">
-          <button type="button" aria-disabled={ply === 0} onClick={() => setPly(ply - 1)}>Previous</button>
-          <button type="button" aria-disabled={ply === LAST} onClick={() => setPly(ply + 1)}>Next</button>
-          <button type="button" className="primary" onClick={explain}>
-            {move ? `Explain ${move}` : 'Explain first moves'}
-          </button>
+      <section className="game" aria-labelledby="opening">
+        <header>
+          <h1 id="opening">Italian Game</h1>
+          {ownLine && <button type="button" onClick={() => setGame({ moves: ITALIAN, ply: 5 })}>Start over</button>}
+        </header>
+        <Board chess={chess} label={label} arrows={drawn?.fen === chess.fen() ? drawn.arrows : []}
+          onMove={(from, to) => setGame(play(game, from, to))} />
+        <div onKeyDown={step}>
+          <div className="controls">
+            <button type="button" aria-disabled={ply === 0} onClick={() => goTo(ply - 1)}>Previous</button>
+            <button type="button" aria-disabled={ply === moves.length} onClick={() => goTo(ply + 1)}>Next</button>
+            <button type="button" className="primary" onClick={explain}>
+              {move ? `Explain ${move}` : 'Explain first moves'}
+            </button>
+          </div>
+          <ol className="moves" aria-label="Moves">
+            {Array.from({ length: Math.ceil(moves.length / 2) }, (_, turn) => (
+              <li key={turn}>
+                {moves.slice(turn * 2, turn * 2 + 2).map((san, side) => {
+                  const index = turn * 2 + side;
+                  return (
+                    <button key={index} type="button" aria-label={moveLabel(moves, index)}
+                      aria-current={index === ply - 1 ? 'step' : undefined} onClick={() => goTo(index + 1)}>
+                      {san}
+                    </button>
+                  );
+                })}
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol className="moves" aria-label="Moves">
-          {Array.from({ length: LAST / 2 }, (_, turn) => (
-            <li key={turn}>
-              {[turn * 2, turn * 2 + 1].map((index) => (
-                <button key={index} type="button" aria-label={moveLabel(index)}
-                  aria-current={index === ply - 1 ? 'step' : undefined} onClick={() => setPly(index + 1)}>
-                  {OPENING.moves[index]}
-                </button>
-              ))}
-            </li>
-          ))}
-        </ol>
         <p className="status" role="status">{label}</p>
       </section>
       <div className="chat" ref={chatBox}>
-        <AiChatInline ref={chatRef} system={SYSTEM} tools={tools} title="Chat" intro="Ask about this position"
-          suggestions={SUGGESTIONS} credit
-          toolLabels={{ current_position: 'Looking at the board', check_move: 'Checking the move' }} />
+        <AiChatInline ref={chat} system={SYSTEM} tools={tools} approval={APPROVAL} title="Chat"
+          intro="Ask about this position" suggestions={SUGGESTIONS} credit
+          toolLabels={{
+            current_position: 'Looking at the board', check_move: 'Checking a move', draw_arrows: 'Drawing on the board',
+          }} />
       </div>
     </main>
   );

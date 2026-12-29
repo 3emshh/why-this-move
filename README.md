@@ -1,32 +1,28 @@
 # Why this move?
 
-A small React page where you step through the Italian Game and ask why a move was played. The answers come from your own AI account, through [AI Connect](https://github.com/tensorpass/aiconnect).
+Play through the Italian Game and ask why a move was played: https://3emshh.github.io/why-this-move/
 
-I made it to try AI Connect with tools that run in the page. There is no MCP server here. The chat gets two read-only tools:
+You can also play your own move and ask about that one. The AI sees the board and draws arrows on it while it explains. It runs on the visitor's own account through [AI Connect](https://github.com/tensorpass/aiconnect).
 
-- `current_position` returns the moves so far, the FEN and every legal move, read when the AI asks for it. If you click to another move, the next answer is about that one.
-- `check_move` uses [chess.js](https://github.com/jhlywa/chess.js) to say whether a move is legal, so the AI can check a move before it suggests one.
+There is no server. The chat gets three tools that run in the page, in [`src/tools.ts`](src/tools.ts):
+
+- `current_position`: the moves, the FEN and the legal moves
+- `check_move`: is this move legal, according to [chess.js](https://github.com/jhlywa/chess.js)
+- `draw_arrows`: up to four arrows, gone when the position changes
 
 ## Run it
 
-You need Node.js 22.12 or later.
+Needs Node.js 22.12 or later.
 
 ```sh
 npm install
 npm run dev
 ```
 
-The board works right away. The arrow keys step through the moves once a button next to the board has the focus, and the address keeps the move you were on. For the chat, connect an account in AI Wallet, or put a free site key in `.env.local` (see `.env.example`). Questions answered for free go through TensorPass to an AI provider, which may train on them.
-
-```sh
-npm test
-npm run build
-```
+The board works without a key. For free answers in the chat, copy `.env.example` to `.env.local` and add a site key.
 
 ## Limits
 
-- One opening, and you can't play your own moves on the board.
-- There is no chess engine. The AI can still explain a legal move badly.
-- The tests and the browser check used a simulated wallet. Real answers from ChatGPT, Claude or the free answers have not been tested yet.
+There is no chess engine behind it, so the AI can explain a legal move badly. The tests use a simulated wallet, not a real model. Pawns always promote to a queen.
 
 AI-assisted. MIT license.
