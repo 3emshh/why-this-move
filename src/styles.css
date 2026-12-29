@@ -1,0 +1,85 @@
+:root {
+  --ink: #1d2320;
+  --line: #d5dad6;
+  --page: #ffffff;
+  --active: #1f5c43;
+  --aic-font: inherit;
+  --aic-ink: var(--ink);
+  --aic-accent: var(--active);
+  --aic-radius: 8px;
+  --aic-inline-height: calc(100vh - 48px);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, min(56vw, 100vh - 230px)) minmax(320px, 440px);
+  justify-content: center;
+  gap: 40px;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.2; }
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  user-select: none;
+}
+
+.square { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0; overflow: hidden; }
+.light { background: #edf0e6; }
+.dark { background: #7f9f86; }
+.light.moved { background: #f3e08c; }
+.dark.moved { background: #d3b84c; }
+.piece { font: 10.5cqw/1 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif; }
+.piece.w { color: #fff; -webkit-text-stroke: 0.22cqw #1d2320; paint-order: stroke fill; }
+.piece.b { color: #1d2320; }
+.rank, .file { position: absolute; font-size: 11px; line-height: 1; color: #1d2320; }
+.rank { top: 3px; left: 3px; }
+.file { right: 3px; bottom: 3px; }
+
+.controls { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; margin: 12px 0; }
+
+.game button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.game button:hover:not([aria-disabled='true']) { border-color: var(--ink); }
+.game button:focus-visible { position: relative; z-index: 1; outline: 3px solid #1d6fd1; outline-offset: 2px; }
+.game button[aria-disabled='true'] { color: #6b736e; cursor: default; }
+
+.controls .primary { border-color: var(--active); background: var(--active); color: #fff; }
+
+.moves { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; counter-reset: turn; }
+.moves li { display: flex; align-items: center; counter-increment: turn; }
+.moves li::before { content: counter(turn) '.'; margin-right: 4px; }
+.moves button { min-width: 44px; padding: 0 8px; border-color: transparent; }
+.moves button[aria-current] { background: var(--active); color: #fff; }
+
+.status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.chat { position: sticky; top: 24px; align-self: start; min-width: 0; }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
+  :root { --aic-inline-height: min(560px, calc(100vh - 32px)); }
+  .chat { position: static; }
+}
