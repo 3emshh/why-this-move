@@ -16,14 +16,15 @@ const PIECES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 
 const TOOLS = [
   {
     name: 'current_position',
-    description: 'Returns the position on the board: the moves so far, the FEN, every legal move, and for '
-      + 'each capture how the other side can take back.',
+    description: 'Returns the position on the board: the last move and what can take that piece, the moves so far, '
+      + 'the FEN, every legal move, and for each capture how the other side can take back.',
     annotations: { readOnlyHint: true },
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'check_move',
-    description: 'Says whether a move is legal on the board, and returns the position after it.',
+    description: 'Says whether the side to move can play a move, and returns the position after it. '
+      + 'Not for lastMove, which is on the board already.',
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object',
@@ -60,34 +61,61 @@ function describeCapture({ san, captured, to, after }: Move) {
   return { move: san, takes: PIECES[captured!], takenBackBy: replies.map((reply) => reply.san) };
 }
 
+const sideName = (color: string) => (color === 'w' ? 'White' : 'Black');
+
+function describeLastMove(chess: Chess) {
+  const last = chess.history({ verbose: true }).at(-1);
+  if (!last) {
+    return null;
+  }
+  const takes = (reply: Move) => reply.captured && (reply.to === last.to || reply.isEnPassant());
+  return {
+    move: last.san,
+    playedBy: sideName(last.color),
+    piece: PIECES[last.piece],
+    from: last.from,
+    to: last.to,
+    took: last.captured ? PIECES[last.captured] : null,
+    canBeTakenBy: chess.moves({ verbose: true }).filter(takes).map(describeCapture),
+  };
+}
+
 function describePosition(game: Game) {
   const { moves, ply } = game;
   const chess = currentPosition(game);
   return {
     opening: inOpening(game) ? 'Italian Game' : 'The visitor left the Italian Game',
     movesSoFar: moves.slice(0, ply).map((_, index) => moveLabel(moves, index)),
-    lastMove: moves[ply - 1] ?? null,
+    lastMove: describeLastMove(chess),
     nextMove: moves[ply] ?? null,
-    sideToMove: chess.turn() === 'w' ? 'White' : 'Black',
+    sideToMove: sideName(chess.turn()),
     fen: chess.fen(),
     legalMoves: chess.moves(),
     captures: chess.moves({ verbose: true }).filter((move) => move.captured).map(describeCapture),
   };
 }
 
-function checkMove(game: Game, move: unknown) {
+function checkMove(game: Game, input: unknown) {
   const chess = currentPosition(game);
+  const sideToMove = sideName(chess.turn());
+  const move = String(input).replace(/^\d+\.+\s*/, '');
+  // A model often checks the move it was asked about, which the other side just played.
+  const lastMove = describeLastMove(chess);
+  if (lastMove?.move === move) {
+    return { alreadyPlayed: true, lastMove, sideToMove };
+  }
   try {
-    const played = chess.move(String(move));
+    const played = chess.move(move);
     return {
       legal: true,
+      playedBy: sideToMove,
       move: played.san,
       capture: played.captured && describeCapture(played),
       check: chess.isCheck(),
       fenAfter: chess.fen(),
     };
   } catch {
-    return { legal: false, legalMoves: chess.moves() };
+    return { legal: false, sideToMove, legalMoves: chess.moves() };
   }
 }
 

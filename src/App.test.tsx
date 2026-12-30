@@ -20,7 +20,7 @@ async function answer(messages: Message[]) {
   if (call) {
     return { message: { role: 'assistant', content: '', toolCalls: [call] }, finishReason: 'toolCalls', model: 'test' };
   }
-  const move = /lastMove\W+([\w-]+)/.exec(JSON.stringify(results[0].content))?.[1];
+  const move = /lastMove\W+move\W+([\w-]+)/.exec(JSON.stringify(results[0].content))?.[1];
   return { message: { role: 'assistant', content: `You asked about ${move}` }, finishReason: 'stop', model: 'test' };
 }
 
@@ -67,6 +67,7 @@ it('plays a move of the visitor and goes back to the opening', async () => {
   fireEvent.click(square('h4'));
   fireEvent.click(button('Explain 3... Qh4'));
   await screen.findByText('You asked about Qh4');
+  expect(screen.getByText('Was Qh4 a good move?')).toBeTruthy();
   expect(window.location.search).toBe('?ply=6&moves=e4+e5+Nf3+Nc6+Bc4+Qh4');
   fireEvent.click(button('Start over'));
   expect(button('Explain 3. Bc4')).toBeTruthy();

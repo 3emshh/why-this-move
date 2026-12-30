@@ -2,12 +2,14 @@
 
 Play through the Italian Game and ask why a move was played: https://3emshh.github.io/why-this-move/
 
+![The board after Bc4 with an arrow to f7, and the AI's answer beside it](screenshot.png)
+
 You can also play your own move and ask about that one. The AI sees the board and draws arrows on it while it explains. It runs on the visitor's own account through [AI Connect](https://github.com/tensorpass/aiconnect).
 
 There is no server. The chat gets three tools that run in the page, in [`src/tools.ts`](src/tools.ts):
 
-- `current_position`: the moves, the FEN, the legal moves, and which captures can be taken back
-- `check_move`: is this move legal, according to [chess.js](https://github.com/jhlywa/chess.js)
+- `current_position`: the last move and what can take it, the moves so far, the FEN, the legal moves, and which captures can be taken back
+- `check_move`: is this move legal, or already on the board, according to [chess.js](https://github.com/jhlywa/chess.js)
 - `draw_arrows`: one or two arrows, gone when the position changes
 
 ## Run it
